@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROJO AFRICA – Fleet Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E63946;
+    --red-dim: rgba(230,57,70,0.18);
+    --red-glow: rgba(230,57,70,0.45);
+    --glass: rgba(10,10,15,0.55);
+    --glass-border: rgba(255,255,255,0.10);
+    --glass-highlight: rgba(255,255,255,0.06);
+    --text: #F0EEE9;
+    --text-dim: rgba(240,238,233,0.55);
+    --text-muted: rgba(240,238,233,0.30);
+    --success: #2EC4B6;
+    --warn: #F4A261;
+    --danger: #E63946;
+    --sidebar-w: 240px;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    background: #0a0a0f;
+    position: relative;
+  }
+
+  /* ─── BACKGROUND ─── */
+  #bg {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url('https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=1920&q=80');
+    background-size: cover;
+    background-position: center;
+    animation: bgZoom 18s ease-in-out infinite alternate;
+    filter: brightness(0.32) saturate(0.7);
+    will-change: transform;
+  }
+  @keyframes bgZoom {
+    from { transform: scale(1.00); }
+    to   { transform: scale(1.12); }
+  }
+  #bg-overlay {
+    position: fixed; inset: 0; z-index: 1;
+    background: linear-gradient(135deg,rgba(10,10,15,0.6) 0%,rgba(230,57,70,0.08) 60%,rgba(10,10,15,0.75) 100%);
+  }
+
+  /* ─── GLASS UTILITY ─── */
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+  }
+  .glass-sm { border-radius: var(--radius-sm); }
+
+  /* ─── VIEWS ─── */
+  .view { position: fixed; inset: 0; z-index: 10; display: none; }
+  .view.active { display: flex; }
+
+  /* ════════════════════════════════
+     LOADING / AUTH VIEW
+  ════════════════════════════════ */
+  #view-loader {
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+  }
+  .loader-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 8vw, 96px);
+    letter-spacing: 0.08em;
+    color: var(--text);
+    text-shadow: 0 0 60px var(--red-glow), 0 2px 4px rgba(0,0,0,0.8);
+    animation: fadeUp 0.9s ease both;
+  }
+  .loader-brand span { color: var(--red); }
+  .loader-motto {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    animation: fadeUp 0.9s 0.2s ease both;
+  }
+  .loader-bar-wrap {
+    width: 180px; height: 2px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px; overflow: hidden;
+    margin-top: 8px;
+    animation: fadeUp 0.9s 0.4s ease both;
+  }
+  .loader-bar {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--red), #ff6b6b);
+    border-radius: 2px;
+    animation: loadFill 1.8s 0.5s ease forwards;
+  }
+  @keyframes loadFill { to { width: 100%; } }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── AUTH BOX ─── */
+  #view-auth {
+    align-items: center; justify-content: center;
+  }
+  .auth-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 24px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .auth-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px; letter-spacing: 0.1em;
+    text-shadow: 0 0 40px var(--red-glow);
+  }
+  .auth-logo span { color: var(--red); }
+  .auth-motto-sub {
+    font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--text-dim); margin-top: -18px;
+  }
+  .auth-box {
+    width: min(420px, 94vw);
+    padding: 36px 32px 32px;
+  }
+  .auth-tabs {
+    display: flex; gap: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px; padding: 4px;
+    margin-bottom: 28px;
+  }
+  .auth-tab {
+    flex: 1; padding: 9px 12px; text-align: center;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    cursor: pointer; border-radius: 8px;
+    color: var(--text-dim); transition: all 0.2s;
+    border: none; background: transparent;
+  }
+  .auth-tab.active {
+    background: var(--red); color: #fff;
+    box-shadow: 0 4px 16px var(--red-glow);
+  }
+  .auth-panel { display: none; }
+  .auth-panel.active { display: block; }
+  .auth-field { margin-bottom: 16px; }
+  .auth-field label {
+    display: block; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 7px;
+  }
+  .auth-field input {
+    width: 100%; padding: 12px 14px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s, background 0.2s;
+  }
+  .auth-field input:focus {
+    border-color: rgba(230,57,70,0.5);
+    background: rgba(255,255,255,0.10);
+  }
+  .btn-primary {
+    width: 100%; padding: 13px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--red), #c1121f);
+    color: #fff; font-family: 'Inter', sans-serif;
+    font-size: 14px; font-weight: 700; letter-spacing: 0.06em;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 6px 24px var(--red-glow);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 30px var(--red-glow); }
+  .btn-primary:active { transform: translateY(0); }
+  .auth-err {
+    font-size: 12px; color: var(--red);
+    margin-top: 10px; text-align: center; min-height: 18px;
+  }
+
+  /* ════════════════════════════════
+     ADMIN LAYOUT
+  ════════════════════════════════ */
+  #view-admin {
+    flex-direction: row;
+  }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    display: flex; flex-direction: column;
+    padding: 28px 16px 24px;
+    border-right: 1px solid var(--glass-border);
+    gap: 4px;
+    background: rgba(8,8,12,0.65);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    z-index: 20;
+  }
+  .sidebar-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; letter-spacing: 0.1em;
+    margin-bottom: 4px; padding: 0 8px;
+  }
+  .sidebar-brand span { color: var(--red); }
+  .sidebar-motto {
+    font-size: 9px; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--text-muted); padding: 0 8px; margin-bottom: 24px;
+  }
+  .sidebar-section-label {
+    font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--text-muted); padding: 10px 8px 4px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: all 0.2s;
+    font-size: 13px; font-weight: 500; color: var(--text-dim);
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--glass-highlight); color: var(--text); }
+  .nav-item.active {
+    background: var(--red-dim);
+    border-color: rgba(230,57,70,0.25);
+    color: #fff;
+  }
+  .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-spacer { flex: 1; }
+  .sidebar-user {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px; border-radius: var(--radius-sm);
+    background: var(--glass-highlight);
+    border: 1px solid var(--glass-border);
+  }
+  .sidebar-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--red), #c1121f);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; flex-shrink: 0;
+  }
+  .sidebar-user-info { flex: 1; min-width: 0; }
+  .sidebar-user-name { font-size: 12px; font-weight: 600; }
+  .sidebar-user-role { font-size: 10px; color: var(--text-muted); }
+  .btn-logout {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 16px; padding: 2px;
+    transition: color 0.2s;
+  }
+  .btn-logout:hover { color: var(--red); }
+
+  /* ─── MAIN CONTENT ─── */
+  .main-content {
+    flex: 1; overflow-y: auto; padding: 32px 36px;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+  .main-content::-webkit-scrollbar { width: 4px; }
+  .main-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  .admin-panel { display: none; flex-direction: column; gap: 24px; }
+  .admin-panel.active { display: flex; }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; letter-spacing: 0.06em;
+  }
+  .panel-subtitle { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ─── METRIC CARDS ─── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .metric-card {
+    padding: 22px 20px; display: flex; flex-direction: column; gap: 8px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: transform 0.2s;
+  }
+  .metric-card:hover { transform: translateY(-2px); }
+  .metric-card-icon { font-size: 22px; }
+  .metric-card-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px; letter-spacing: 0.04em; line-height: 1;
+  }
+  .metric-card-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+  .metric-red .metric-card-value { color: var(--red); }
+  .metric-green .metric-card-value { color: var(--success); }
+  .metric-orange .metric-card-value { color: var(--warn); }
+
+  /* ─── DATA TABLE / LIST ─── */
+  .data-table-wrap {
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+  }
+  .data-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13px;
+  }
+  .data-table thead tr {
+    border-bottom: 1px solid var(--glass-border);
+    background: rgba(255,255,255,0.04);
+  }
+  .data-table th {
+    padding: 12px 16px; text-align: left;
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-muted); font-weight: 600;
+  }
+  .data-table td {
+    padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  /* ─── BADGES ─── */
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .badge-green { background: rgba(46,196,182,0.15); color: var(--success); border: 1px solid rgba(46,196,182,0.3); }
+  .badge-red { background: rgba(230,57,70,0.15); color: var(--red); border: 1px solid rgba(230,57,70,0.3); }
+  .badge-orange { background: rgba(244,162,97,0.15); color: var(--warn); border: 1px solid rgba(244,162,97,0.3); }
+  .badge-gray { background: rgba(255,255,255,0.07); color: var(--text-dim); border: 1px solid var(--glass-border); }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: var(--radius-sm);
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .btn-red {
+    background: linear-gradient(135deg, var(--red), #c1121f);
+    color: #fff; box-shadow: 0 4px 14px var(--red-glow);
+  }
+  .btn-red:hover { transform: translateY(-1px); box-shadow: 0 8px 20px var(--red-glow); }
+  .btn-ghost {
+    background: rgba(255,255,255,0.07);
+    border-color: var(--glass-border); color: var(--text-dim);
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.12); color: var(--text); }
+  .btn-danger-ghost {
+    background: var(--red-dim); border-color: rgba(230,57,70,0.25);
+    color: var(--red);
+  }
+  .btn-danger-ghost:hover { background: rgba(230,57,70,0.25); }
+  .btn-sm { padding: 6px 12px; font-size: 11px; }
+  .btn-icon { padding: 7px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    width: min(520px, 100%);
+    background: rgba(12,12,18,0.92);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 32px;
+    animation: fadeUp 0.25s ease;
+  }
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; letter-spacing: 0.06em; margin-bottom: 6px;
+  }
+  .modal-subtitle { font-size: 12px; color: var(--text-dim); margin-bottom: 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .full { grid-column: 1/-1; }
+  .form-field label {
+    display: block; font-size: 10px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 6px;
+  }
+  .form-field input, .form-field select, .form-field textarea {
+    width: 100%; padding: 10px 12px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+    border-color: rgba(230,57,70,0.5);
+  }
+  .form-field select option { background: #1a1a22; }
+  .form-field textarea { resize: vertical; min-height: 80px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* ─── CODE CALLOUT ─── */
+  .code-callout {
+    background: rgba(230,57,70,0.1);
+    border: 1px solid rgba(230,57,70,0.3);
+    border-radius: var(--radius-sm);
+    padding: 16px; margin-top: 16px;
+    text-align: center;
+  }
+  .code-callout-label { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+  .code-callout-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px; font-weight: 600; letter-spacing: 0.25em;
+    color: var(--red); text-shadow: 0 0 20px var(--red-glow);
+  }
+  .code-callout-hint { font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+
+  /* ─── SEARCH / FILTER BAR ─── */
+  .filter-bar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .filter-bar input, .filter-bar select {
+    padding: 9px 14px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: rgba(230,57,70,0.5); }
+  .filter-bar select option { background: #1a1a22; }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    padding: 56px 24px; text-align: center; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .empty-state .empty-icon { font-size: 40px; opacity: 0.4; }
+  .empty-state p { font-size: 13px; }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px; z-index: 999;
+    padding: 13px 20px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500;
+    background: rgba(12,12,18,0.95);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.toast-success { border-color: rgba(46,196,182,0.4); color: var(--success); }
+  #toast.toast-error   { border-color: rgba(230,57,70,0.4); color: var(--red); }
+  #toast.toast-info    { border-color: rgba(255,255,255,0.15); color: var(--text); }
+
+  /* ────────────────────────────────
+     CLIENT PORTAL VIEW
+  ──────────────────────────────── */
+  #view-client {
+    align-items: center; justify-content: center;
+    flex-direction: column; padding: 24px;
+  }
+  .client-wrap {
+    width: min(900px, 100%);
+    display: flex; flex-direction: column; gap: 20px;
+    animation: fadeUp 0.5s ease;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+  .client-wrap::-webkit-scrollbar { width: 4px; }
+  .client-wrap::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+  .client-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px; flex-wrap: wrap; gap: 12px;
+  }
+  .client-hello {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 0.06em;
+  }
+  .client-hello span { color: var(--red); }
+  .client-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .client-card {
+    padding: 20px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .client-card-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+  .client-card-value { font-size: 22px; font-weight: 700; }
+  .client-card-value.due-soon { color: var(--warn); }
+  .client-card-value.overdue  { color: var(--red); }
+  .client-card-value.ok       { color: var(--success); }
+  .client-section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px; letter-spacing: 0.06em;
+    padding: 0 4px; margin-bottom: -4px;
+  }
+
+  /* ─── SPINNER ─── */
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-top-color: var(--red);
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── SETTINGS ─── */
+  .settings-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr));
+    gap: 20px;
+  }
+  .settings-section {
+    padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .settings-section-title {
+    font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--text-dim); font-weight: 600; padding-bottom: 10px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .range-wrap { display: flex; align-items: center; gap: 12px; }
+  .range-wrap input[type=range] {
+    flex: 1; accent-color: var(--red);
+    background: transparent;
+  }
+  .range-val { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--red); width: 36px; }
+
+  /* ─── PAYMENT LOG ROW ─── */
+  .payment-log-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 13px;
+  }
+  .payment-log-row:last-child { border-bottom: none; }
+  .payment-log-date { color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .payment-log-amount { font-weight: 700; color: var(--success); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    :root { --sidebar-w: 200px; }
+    .main-content { padding: 20px 16px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid .full { grid-column: 1; }
+  }
+  @media (max-width: 600px) {
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div id="bg"></div>
+<div id="bg-overlay"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════
+  VIEW: LOADER
+══════════════════════════════════ -->
+<div id="view-loader" class="view active">
+  <div class="loader-brand"><span>ROJO</span> AFRICA</div>
+  <div class="loader-motto">Committed to Success</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+
+<!-- ══════════════════════════════════
+  VIEW: AUTH
+══════════════════════════════════ -->
+<div id="view-auth" class="view">
+  <div class="auth-wrap">
+    <div>
+      <div class="auth-logo"><span>ROJO</span> AFRICA</div>
+      <div class="auth-motto-sub">Committed to Success</div>
+    </div>
+    <div class="auth-box glass">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('admin')">Sign In</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Create Account</button>
+        <button class="auth-tab" onclick="switchAuthTab('client')">Client Portal</button>
+      </div>
+      <!-- Admin Sign In Tab -->
+      <div class="auth-panel active" id="auth-admin">
+        <div class="auth-field">
+          <label>Email Address</label>
+          <input type="email" id="admin-email" placeholder="admin@rojoafrica.com" onkeydown="if(event.key==='Enter') adminLogin()">
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <input type="password" id="admin-password" placeholder="••••••••" onkeydown="if(event.key==='Enter') adminLogin()">
+        </div>
+        <button class="btn-primary" onclick="adminLogin()">Sign In</button>
+        <div class="auth-err" id="admin-err"></div>
+      </div>
+      <!-- Create Account Tab -->
+      <div class="auth-panel" id="auth-register">
+        <div class="auth-field">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="John Doe" onkeydown="if(event.key==='Enter') adminRegister()">
+        </div>
+        <div class="auth-field">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" placeholder="admin@rojoafrica.com" onkeydown="if(event.key==='Enter') adminRegister()">
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <input type="password" id="reg-password" placeholder="Min. 6 characters" onkeydown="if(event.key==='Enter') adminRegister()">
+        </div>
+        <div class="auth-field">
+          <label>Confirm Password</label>
+          <input type="password" id="reg-password2" placeholder="Repeat password" onkeydown="if(event.key==='Enter') adminRegister()">
+        </div>
+        <button class="btn-primary" onclick="adminRegister()">Create Account</button>
+        <div class="auth-err" id="reg-err"></div>
+      </div>
+      <!-- Client Tab -->
+      <div class="auth-panel" id="auth-client">
+        <div class="auth-field">
+          <label>6-Digit Client Code</label>
+          <input type="text" id="client-code" maxlength="6" placeholder="e.g. A3F7K2" style="text-transform:uppercase;font-family:'JetBrains Mono',monospace;letter-spacing:0.2em;font-size:18px;text-align:center" onkeydown="if(event.key==='Enter') clientLogin()">
+        </div>
+        <button class="btn-primary" onclick="clientLogin()">Access My Portal</button>
+        <div class="auth-err" id="client-err"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  VIEW: ADMIN
+══════════════════════════════════ -->
+<div id="view-admin" class="view">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand"><span>ROJO</span> AFRICA</div>
+    <div class="sidebar-motto">Committed to Success</div>
+    <div class="sidebar-section-label">Navigation</div>
+    <div class="nav-item active" data-panel="dashboard" onclick="switchPanel('dashboard')">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" data-panel="renters" onclick="switchPanel('renters')">
+      <span class="nav-icon">👤</span> Renters
+    </div>
+    <div class="nav-item" data-panel="vehicles" onclick="switchPanel('vehicles')">
+      <span class="nav-icon">🚛</span> Vehicles
+    </div>
+    <div class="nav-item" data-panel="expenses" onclick="switchPanel('expenses')">
+      <span class="nav-icon">💳</span> Expenses
+    </div>
+    <div class="nav-item" data-panel="settings" onclick="switchPanel('settings')">
+      <span class="nav-icon">⚙️</span> Settings
+    </div>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" id="sidebar-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name" id="sidebar-name">Admin</div>
+        <div class="sidebar-user-role">Fleet Manager</div>
+      </div>
+      <button class="btn-logout" title="Sign Out" onclick="logout()">⎋</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <!-- ─── DASHBOARD ─── -->
+    <div class="admin-panel active" id="panel-dashboard">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Dashboard</div>
+          <div class="panel-subtitle">Real-time fleet overview</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+      </div>
+      <div class="metric-grid" id="metric-grid">
+        <div class="metric-card">
+          <div class="metric-card-icon">💰</div>
+          <div class="metric-card-value" id="metric-weekly">—</div>
+          <div class="metric-card-label">This Week's Collection</div>
+        </div>
+        <div class="metric-card metric-red">
+          <div class="metric-card-icon">📉</div>
+          <div class="metric-card-value" id="metric-expenses">—</div>
+          <div class="metric-card-label">This Month's Expenses</div>
+        </div>
+        <div class="metric-card metric-orange">
+          <div class="metric-card-icon">⚠️</div>
+          <div class="metric-card-value" id="metric-overdue">—</div>
+          <div class="metric-card-label">Overdue Payments</div>
+        </div>
+        <div class="metric-card metric-orange">
+          <div class="metric-card-icon">🔧</div>
+          <div class="metric-card-value" id="metric-damaged">—</div>
+          <div class="metric-card-label">Vehicles With Damage</div>
+        </div>
+      </div>
+      <div class="panel-header" style="margin-top:8px">
+        <div class="panel-title" style="font-size:20px">Recent Activity</div>
+      </div>
+      <div class="data-table-wrap">
+        <div id="recent-activity-list">
+          <div class="empty-state"><div class="empty-icon">📋</div><p>Loading activity…</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── RENTERS ─── -->
+    <div class="admin-panel" id="panel-renters">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Renters</div>
+          <div class="panel-subtitle">Manage clients and rolling payment schedules</div>
+        </div>
+        <button class="btn btn-red" onclick="openModal('modal-add-renter')">＋ Add Renter</button>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="renter-search" placeholder="Search by name or plate…" oninput="renderRenters()" style="min-width:220px">
+        <select id="renter-filter" onchange="renderRenters()">
+          <option value="all">All Status</option>
+          <option value="paid">Paid</option>
+          <option value="overdue">Overdue</option>
+        </select>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Renter</th>
+              <th>Client Code</th>
+              <th>Vehicle</th>
+              <th>Weekly Rate</th>
+              <th>Next Due</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="renters-tbody">
+            <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👤</div><p>No renters yet. Add your first renter above.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── VEHICLES ─── -->
+    <div class="admin-panel" id="panel-vehicles">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Vehicles</div>
+          <div class="panel-subtitle">Track your fleet condition and maintenance</div>
+        </div>
+        <button class="btn btn-red" onclick="openModal('modal-add-vehicle')">＋ Add Vehicle</button>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Plate</th>
+              <th>Type</th>
+              <th>Assigned To</th>
+              <th>Purchased</th>
+              <th>Last Repair</th>
+              <th>Maint. Cost</th>
+              <th>Damage</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vehicles-tbody">
+            <tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🚛</div><p>No vehicles yet. Add your first vehicle above.</p></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ─── EXPENSES ─── -->
+    <div class="admin-panel" id="panel-expenses">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Expenses</div>
+          <div class="panel-subtitle">Log and track all fleet expenditures</div>
+        </div>
+        <button class="btn btn-red" onclick="openModal('modal-add-expense')">＋ Log Expense</button>
+      </div>
+      <div class="filter-bar">
+        <select id="expense-month-filter" onchange="renderExpenses()">
+          <option value="all">All Months</option>
+          <option value="0">January</option><option value="1">February</option>
+          <option value="2">March</option><option value="3">April</option>
+          <option value="4">May</option><option value="5">June</option>
+          <option value="6">July</option><option value="7">August</option>
+          <option value="8">September</option><option value="9">October</option>
+          <option value="10">November</option><option value="11">December</option>
+        </select>
+        <select id="expense-year-filter" onchange="renderExpenses()">
+          <option value="all">All Years</option>
+        </select>
+        <select id="expense-cat-filter" onchange="renderExpenses()">
+          <option value="all">All Categories</option>
+          <option value="Fuel">Fuel</option>
+          <option value="Repair">Repair</option>
+          <option value="Salary">Salary</option>
+          <option value="Insurance">Insurance</option>
+          <option value="Tax">Tax / Levy</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expenses-tbody">
+            <tr><td colspan="5"><div class="empty-state"><div class="empty-icon">💳</div><p>No expenses logged yet.</p></div></td></tr>
+          </tbody>
+        </table>
+        <div style="padding:14px 16px;border-top:1px solid var(--glass-border);display:flex;justify-content:flex-end;gap:8px;align-items:center">
+          <span style="font-size:12px;color:var(--text-dim)">FILTERED TOTAL</span>
+          <span id="expense-total" style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:0.04em;color:var(--red)">TZS 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SETTINGS ─── -->
+    <div class="admin-panel" id="panel-settings">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Settings</div>
+          <div class="panel-subtitle">Configure your admin account and application appearance</div>
+        </div>
+      </div>
+      <div class="settings-grid">
+        <div class="settings-section glass">
+          <div class="settings-section-title">Account Credentials</div>
+          <div class="form-field">
+            <label>Display Name</label>
+            <input type="text" id="setting-name" placeholder="Admin Name">
+          </div>
+          <div class="form-field">
+            <label>New Email</label>
+            <input type="email" id="setting-email" placeholder="admin@rojoafrica.com">
+          </div>
+          <div class="form-field">
+            <label>New Password</label>
+            <input type="password" id="setting-pass" placeholder="Min 6 characters">
+          </div>
+          <button class="btn btn-red" onclick="saveSettings()">Save Credentials</button>
+          <div class="auth-err" id="settings-msg" style="text-align:left;min-height:auto"></div>
+        </div>
+        <div class="settings-section glass">
+          <div class="settings-section-title">Appearance</div>
+          <div class="form-field">
+            <label>Glass Opacity</label>
+            <div class="range-wrap">
+              <input type="range" min="20" max="80" value="55" id="glass-opacity" oninput="applyGlassOpacity(this.value)">
+              <span class="range-val" id="glass-opacity-val">55%</span>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Background Blur</label>
+            <div class="range-wrap">
+              <input type="range" min="5" max="30" value="18" id="glass-blur" oninput="applyBlur(this.value)">
+              <span class="range-val" id="glass-blur-val">18px</span>
+            </div>
+          </div>
+          <div class="form-field">
+            <label>Accent Color</label>
+            <input type="color" value="#E63946" id="accent-color" oninput="applyAccent(this.value)" style="height:40px;padding:4px 8px">
+          </div>
+        </div>
+        <div class="settings-section glass">
+          <div class="settings-section-title">Company Info</div>
+          <div class="form-field">
+            <label>Company Name</label>
+            <input type="text" id="setting-company" value="ROJO AFRICA" placeholder="Company Name">
+          </div>
+          <div class="form-field">
+            <label>Weekly Rate Default (TZS)</label>
+            <input type="number" id="setting-rate" placeholder="e.g. 250000">
+          </div>
+          <div class="form-field">
+            <label>Currency Symbol</label>
+            <input type="text" id="setting-currency" value="TZS" placeholder="TZS">
+          </div>
+          <button class="btn btn-ghost" onclick="toast('Company settings saved locally','success')">Save Info</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ══════════════════════════════════
+  VIEW: CLIENT PORTAL
+══════════════════════════════════ -->
+<div id="view-client" class="view">
+  <div class="client-wrap">
+    <div class="glass client-header">
+      <div>
+        <div class="client-hello">Welcome, <span id="client-name-display">Driver</span></div>
+        <div style="font-size:12px;color:var(--text-dim);margin-top:2px">Your personal fleet dashboard</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">← Sign Out</button>
+    </div>
+    <div class="client-grid" id="client-cards">
+      <div class="client-card glass">
+        <div class="client-card-label">Assigned Vehicle</div>
+        <div class="client-card-value" id="cp-vehicle">—</div>
+      </div>
+      <div class="client-card glass">
+        <div class="client-card-label">Weekly Rate</div>
+        <div class="client-card-value" id="cp-rate">—</div>
+      </div>
+      <div class="client-card glass">
+        <div class="client-card-label">Outstanding Balance</div>
+        <div class="client-card-value" id="cp-balance">—</div>
+      </div>
+      <div class="client-card glass">
+        <div class="client-card-label">Next Payment Due</div>
+        <div class="client-card-value" id="cp-due">—</div>
+      </div>
+    </div>
+    <div class="client-section-title">Payment History</div>
+    <div class="data-table-wrap">
+      <div id="cp-payments-list">
+        <div class="empty-state"><div class="empty-icon">📋</div><p>No payment records yet.</p></div>
+      </div>
+    </div>
+    <div class="client-section-title">Vehicle Damage Notes</div>
+    <div class="data-table-wrap">
+      <div id="cp-damage-list">
+        <div class="empty-state"><div class="empty-icon">🔧</div><p>No damage records.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+  MODALS
+══════════════════════════════════ -->
+
+<!-- Add Renter -->
+<div class="modal-overlay" id="modal-add-renter">
+  <div class="modal">
+    <div class="modal-title">Add New Renter</div>
+    <div class="modal-subtitle">Fill in the renter's details. A unique Client Code will be generated automatically.</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Full Name</label><input type="text" id="r-name" placeholder="John Doe"></div>
+      <div class="form-field"><label>Phone Number</label><input type="tel" id="r-phone" placeholder="+255 700 000000"></div>
+      <div class="form-field"><label>Assigned Vehicle Plate</label><input type="text" id="r-plate" placeholder="T 123 ABC" style="text-transform:uppercase"></div>
+      <div class="form-field"><label>Weekly Rate (TZS)</label><input type="number" id="r-rate" placeholder="250000"></div>
+      <div class="form-field full"><label>Start Date (First Payment Anchor)</label><input type="date" id="r-start"></div>
+      <div class="form-field full"><label>Notes</label><textarea id="r-notes" placeholder="Any additional notes…"></textarea></div>
+    </div>
+    <div id="renter-code-callout" style="display:none">
+      <div class="code-callout">
+        <div class="code-callout-label">Generated Client Code</div>
+        <div class="code-callout-value" id="generated-code">———</div>
+        <div class="code-callout-hint">Share this code with the renter for portal access. Tap to copy.</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-renter')">Cancel</button>
+      <button class="btn btn-red" onclick="addRenter()">＋ Create Renter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Vehicle -->
+<div class="modal-overlay" id="modal-add-vehicle">
+  <div class="modal">
+    <div class="modal-title">Add Vehicle</div>
+    <div class="modal-subtitle">Log a vehicle in your fleet.</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Plate Number</label><input type="text" id="v-plate" placeholder="T 123 ABC" style="text-transform:uppercase"></div>
+      <div class="form-field"><label>Vehicle Type</label>
+        <select id="v-type">
+          <option value="">Select type…</option>
+          <option>Pickup Truck (Single Cab)</option>
+          <option>Pickup Truck (Double Cab)</option>
+          <option>Medium Truck</option>
+          <option>Heavy Truck</option>
+          <option>Flatbed Truck</option>
+          <option>Cargo Van</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Assigned Renter Name</label><input type="text" id="v-renter" placeholder="Unassigned"></div>
+      <div class="form-field"><label>Purchase Date</label><input type="date" id="v-purchase"></div>
+      <div class="form-field"><label>Last Repair Date</label><input type="date" id="v-repair"></div>
+      <div class="form-field"><label>Total Maintenance Cost (TZS)</label><input type="number" id="v-maint" placeholder="0"></div>
+      <div class="form-field full"><label>Damage / Problem Notes</label><textarea id="v-damage" placeholder="Describe any current damage or major issues…"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-vehicle')">Cancel</button>
+      <button class="btn btn-red" onclick="addVehicle()">＋ Add Vehicle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Expense -->
+<div class="modal-overlay" id="modal-add-expense">
+  <div class="modal">
+    <div class="modal-title">Log Expense</div>
+    <div class="modal-subtitle">Record a new fleet expenditure.</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Date</label><input type="date" id="e-date"></div>
+      <div class="form-field"><label>Category</label>
+        <select id="e-cat">
+          <option value="">Select…</option>
+          <option>Fuel</option><option>Repair</option><option>Salary</option>
+          <option>Insurance</option><option>Tax / Levy</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-field full"><label>Description</label><input type="text" id="e-desc" placeholder="Brief description…"></div>
+      <div class="form-field"><label>Amount (TZS)</label><input type="number" id="e-amount" placeholder="0"></div>
+      <div class="form-field"><label>Related Vehicle (optional)</label><input type="text" id="e-vehicle" placeholder="Plate or vehicle name"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-expense')">Cancel</button>
+      <button class="btn btn-red" onclick="addExpense()">＋ Log Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Payment (per renter) -->
+<div class="modal-overlay" id="modal-log-payment">
+  <div class="modal">
+    <div class="modal-title">Log Payment</div>
+    <div class="modal-subtitle">Record a weekly payment for <strong id="pay-renter-name">—</strong></div>
+    <div class="form-grid">
+      <div class="form-field"><label>Amount Paid (TZS)</label><input type="number" id="p-amount" placeholder="0"></div>
+      <div class="form-field"><label>Payment Date</label><input type="date" id="p-date"></div>
+      <div class="form-field full"><label>Notes</label><input type="text" id="p-notes" placeholder="Cash / Mobile / Bank…"></div>
+    </div>
+    <input type="hidden" id="p-renter-id">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-log-payment')">Cancel</button>
+      <button class="btn btn-red" onclick="logPayment()">✓ Record Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Renter Detail -->
+<div class="modal-overlay" id="modal-renter-detail">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-title" id="rd-title">Renter Details</div>
+    <div id="rd-body" style="max-height:60vh;overflow-y:auto"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-renter-detail')">Close</button>
+      <button class="btn btn-red btn-sm" id="rd-pdf-btn">↓ Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ══════════════════════════════════════════════════════
+//  FIREBASE INIT
+// ══════════════════════════════════════════════════════
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, getDocs, deleteDoc,
+  updateDoc, doc, query, where, orderBy, serverTimestamp, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, updateEmail, updatePassword
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDnATnFyoUJyC7PLw__X2IQfJo4bDcp0As",
+  authDomain: "rojo-africa-8c577.firebaseapp.com",
+  projectId: "rojo-africa-8c577",
+  storageBucket: "rojo-africa-8c577.firebasestorage.app",
+  messagingSenderId: "915535254062",
+  appId: "1:915535254062:web:c7cbb25085bdb08fed05bf"
+};
+
+const app  = initializeApp(firebaseConfig);
+const db   = getFirestore(app);
+const auth = getAuth(app);
+
+// ── In-memory caches ──
+let allRenters  = [];
+let allVehicles = [];
+let allExpenses = [];
+
+// ══════════════════════════════════════════════════════
+//  UTILITY HELPERS
+// ══════════════════════════════════════════════════════
+function $(id)   { return document.getElementById(id); }
+function fmtAmt(n) { return 'TZS ' + Number(n||0).toLocaleString('en-TZ'); }
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = d.toDate ? d.toDate() : new Date(d);
+  return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+function today() { return new Date(); }
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate()+n); return r; }
+function isoToday() {
+  const d = today(); 
+  return d.toISOString().split('T')[0];
+}
+
+window.toast = function(msg, type='info') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = `show toast-${type}`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = '', 3200);
+}
+
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+
+function nextDueDate(startDate) {
+  const start = new Date(startDate);
+  const now   = today();
+  let due = new Date(start);
+  while (due <= now) due = addDays(due, 7);
+  return due;
+}
+
+function paymentStatus(startDate, payments) {
+  const now   = today();
+  const start = new Date(startDate);
+  let checkDate = new Date(start);
+  let unpaidWeeks = 0;
+  while (addDays(checkDate, 7) <= now) {
+    checkDate = addDays(checkDate, 7);
+    const weekStart = new Date(checkDate);
+    const paid = payments && payments.some(p => {
+      const pd = new Date(p.date);
+      return pd >= addDays(weekStart,-7) && pd <= weekStart;
+    });
+    if (!paid) unpaidWeeks++;
+  }
+  return unpaidWeeks;
+}
+
+// ══════════════════════════════════════════════════════
+//  VIEW ROUTER
+// ══════════════════════════════════════════════════════
+window.showView = function(id) {
+  const current = document.querySelector('.view.active');
+  const next = $(id);
+  if (current && current !== next) {
+    current.style.transition = 'opacity 0.35s ease';
+    current.style.opacity = '0';
+    next.style.opacity = '0';
+    next.classList.add('active');
+    setTimeout(() => {
+      current.classList.remove('active');
+      current.style.opacity = '';
+      current.style.transition = '';
+      next.style.transition = 'opacity 0.35s ease';
+      next.style.opacity = '1';
+      setTimeout(() => {
+        next.style.opacity = '';
+        next.style.transition = '';
+      }, 360);
+    }, 360);
+  } else {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    next.classList.add('active');
+  }
+}
+
+window.switchPanel = function(name) {
+  document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  $(`panel-${name}`).classList.add('active');
+  document.querySelector(`[data-panel="${name}"]`).classList.add('active');
+
+  if (name === 'dashboard')  loadDashboard();
+  if (name === 'renters')    loadRenters();
+  if (name === 'vehicles')   loadVehicles();
+  if (name === 'expenses')   loadExpenses();
+}
+
+window.openModal  = function(id) { $(id).classList.add('open'); }
+window.closeModal = function(id) { $(id).classList.remove('open'); }
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ══════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════
+window.switchAuthTab = function(tab) {
+  const tabs = ['admin','register','client'];
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', tabs[i] === tab));
+  document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+  $('auth-'+tab).classList.add('active');
+  // clear all errors on tab switch
+  ['admin-err','reg-err','client-err'].forEach(id => { const el = $(id); if(el) el.textContent=''; });
+}
+
+window.adminLogin = async function() {
+  const email = $('admin-email').value.trim();
+  const pass  = $('admin-password').value;
+  $('admin-err').textContent = '';
+  if (!email || !pass) { $('admin-err').textContent = 'Please enter email and password.'; return; }
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    const u = cred.user;
+    $('sidebar-name').textContent = u.displayName || u.email.split('@')[0];
+    $('sidebar-avatar').textContent = (u.displayName||u.email)[0].toUpperCase();
+    showView('view-admin');
+    switchPanel('dashboard');
+    toast('Welcome back, ' + (u.displayName || 'Admin'), 'success');
+  } catch(e) {
+    const msgs = {
+      'auth/invalid-credential': 'Incorrect email or password. Please check and try again.',
+      'auth/user-not-found': 'No account found with this email. Try Create Account.',
+      'auth/wrong-password': 'Incorrect password. Please try again.',
+      'auth/invalid-email': 'Please enter a valid email address.',
+      'auth/too-many-requests': 'Too many failed attempts. Please wait a moment and try again.',
+      'auth/network-request-failed': 'Network error. Check your connection and try again.'
+    };
+    $('admin-err').textContent = msgs[e.code] || ('Sign in failed: ' + e.message);
+  }
+}
+
+
+window.adminRegister = async function() {
+  const name  = $('reg-name').value.trim();
+  const email = $('reg-email').value.trim();
+  const pass  = $('reg-password').value;
+  const pass2 = $('reg-password2').value;
+  $('reg-err').textContent = '';
+  if (!name)  { $('reg-err').textContent = 'Please enter your full name.'; return; }
+  if (!email) { $('reg-err').textContent = 'Please enter an email address.'; return; }
+  if (pass.length < 6) { $('reg-err').textContent = 'Password must be at least 6 characters.'; return; }
+  if (pass !== pass2)  { $('reg-err').textContent = 'Passwords do not match.'; return; }
+  const btn = document.querySelector('#auth-register .btn-primary');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await updateProfile(cred.user, { displayName: name });
+    $('sidebar-name').textContent = name;
+    $('sidebar-avatar').textContent = name[0].toUpperCase();
+    showView('view-admin');
+    switchPanel('dashboard');
+    toast('Account created! Welcome, ' + name, 'success');
+  } catch(e) {
+    const msgs = {
+      'auth/email-already-in-use': 'An account with this email already exists. Try Sign In.',
+      'auth/invalid-email': 'Please enter a valid email address.',
+      'auth/weak-password': 'Password is too weak. Use at least 6 characters.',
+      'auth/network-request-failed': 'Network error. Check your connection and try again.'
+    };
+    $('reg-err').textContent = msgs[e.code] || ('Registration failed: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Create Account';
+  }
+}
+
+window.clientLogin = async function() {
+  const code = $('client-code').value.trim().toUpperCase();
+  $('client-err').textContent = '';
+  if (code.length !== 6) { $('client-err').textContent = 'Enter your 6-character Client Code.'; return; }
+  try {
+    const snap = await getDocs(query(collection(db,'renters'), where('clientCode','==',code)));
+    if (snap.empty) { $('client-err').textContent = 'Client code not found.'; return; }
+    const renter = { id: snap.docs[0].id, ...snap.docs[0].data() };
+    await renderClientPortal(renter);
+    showView('view-client');
+  } catch(e) {
+    $('client-err').textContent = 'Error: ' + e.message;
+  }
+}
+
+window.logout = async function() {
+  try { await auth.signOut(); } catch(_) {}
+  const cc = $('client-code'); if (cc) cc.value = '';
+  const ae = $('admin-email'); if (ae) ae.value = '';
+  const ap = $('admin-password'); if (ap) ap.value = '';
+  showView('view-auth');
+  toast('Signed out successfully', 'info');
+}
+
+// ══════════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════════
+window.loadDashboard = async function() {
+  try {
+    // Weekly collection: payments in last 7 days
+    const rSnap = await getDocs(collection(db,'renters'));
+    const eSnap = await getDocs(collection(db,'expenses'));
+    const vSnap = await getDocs(collection(db,'vehicles'));
+
+    const renters  = rSnap.docs.map(d => ({id:d.id,...d.data()}));
+    const expenses = eSnap.docs.map(d => ({id:d.id,...d.data()}));
+    const vehicles = vSnap.docs.map(d => ({id:d.id,...d.data()}));
+
+    // Weekly collection
+    const sevenDaysAgo = addDays(today(),-7);
+    let weeklyTotal = 0;
+    renters.forEach(r => {
+      (r.payments||[]).forEach(p => {
+        if (new Date(p.date) >= sevenDaysAgo) weeklyTotal += Number(p.amount||0);
+      });
+    });
+
+    // Monthly expenses
+    const now = today();
+    let monthExpenses = 0;
+    expenses.forEach(e => {
+      const ed = new Date(e.date);
+      if (ed.getMonth()===now.getMonth() && ed.getFullYear()===now.getFullYear()) {
+        monthExpenses += Number(e.amount||0);
+      }
+    });
+
+    // Overdue
+    const overdue = renters.filter(r => {
+      const unpaid = paymentStatus(r.startDate, r.payments||[]);
+      return unpaid > 0;
+    }).length;
+
+    // Damaged vehicles
+    const damaged = vehicles.filter(v => v.damage && v.damage.trim()).length;
+
+    $('metric-weekly').textContent   = 'TZS ' + weeklyTotal.toLocaleString();
+    $('metric-expenses').textContent = 'TZS ' + monthExpenses.toLocaleString();
+    $('metric-overdue').textContent  = overdue;
+    $('metric-damaged').textContent  = damaged;
+
+    // Recent activity feed
+    const activity = [];
+    renters.forEach(r => {
+      (r.payments||[]).slice(-3).forEach(p => {
+        activity.push({ type:'payment', name:r.name, amount:p.amount, date:p.date });
+      });
+    });
+    expenses.slice(-4).forEach(e => {
+      activity.push({ type:'expense', desc:e.description||e.category, amount:e.amount, date:e.date });
+    });
+    activity.sort((a,b) => new Date(b.date)-new Date(a.date));
+
+    if (activity.length === 0) {
+      $('recent-activity-list').innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No recent activity.</p></div>';
+    } else {
+      $('recent-activity-list').innerHTML = activity.slice(0,8).map(a => `
+        <div class="payment-log-row">
+          <div>
+            <div style="font-weight:600">${a.type==='payment' ? '💚 Payment — '+escHtml(a.name) : '🔴 Expense — '+escHtml(a.desc)}</div>
+            <div class="payment-log-date">${fmtDate(a.date)}</div>
+          </div>
+          <div class="payment-log-amount" style="color:${a.type==='payment'?'var(--success)':'var(--red)'}">${fmtAmt(a.amount)}</div>
+        </div>`).join('');
+    }
+  } catch(e) {
+    toast('Dashboard error: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  RENTERS
+// ══════════════════════════════════════════════════════
+window.loadRenters = async function() {
+  try {
+    const snap = await getDocs(collection(db,'renters'));
+    allRenters = snap.docs.map(d => ({id:d.id,...d.data()}));
+    renderRenters();
+  } catch(e) { toast('Error loading renters: '+e.message,'error'); }
+}
+
+window.renderRenters = function() {
+  const search = ($('renter-search')||{value:''}).value.toLowerCase();
+  const filter = ($('renter-filter')||{value:'all'}).value;
+
+  let renters = allRenters.filter(r => {
+    const matchSearch = !search || r.name?.toLowerCase().includes(search) || r.plate?.toLowerCase().includes(search);
+    const unpaid = paymentStatus(r.startDate, r.payments||[]);
+    const matchFilter = filter==='all' || (filter==='overdue'&&unpaid>0) || (filter==='paid'&&unpaid===0);
+    return matchSearch && matchFilter;
+  });
+
+  if (!renters.length) {
+    $('renters-tbody').innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👤</div><p>No renters match your search.</p></div></td></tr>`;
+    return;
+  }
+
+  $('renters-tbody').innerHTML = renters.map(r => {
+    const payments = r.payments||[];
+    const unpaid   = paymentStatus(r.startDate, payments);
+    const due      = r.startDate ? nextDueDate(r.startDate) : null;
+    const dueStr   = due ? due.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+    const isOverdue = unpaid > 0;
+    const badge    = isOverdue
+      ? `<span class="badge badge-red">OVERDUE ×${unpaid}</span>`
+      : `<span class="badge badge-green">UP TO DATE</span>`;
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:600">${escHtml(r.name||'—')}</div>
+          <div style="font-size:11px;color:var(--text-dim)">${escHtml(r.phone||'')}</div>
+        </td>
+        <td>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red);letter-spacing:0.15em">${escHtml(r.clientCode||'—')}</span>
+        </td>
+        <td>${escHtml(r.plate||'—')}</td>
+        <td>${fmtAmt(r.weeklyRate)}</td>
+        <td style="${isOverdue?'color:var(--red);font-weight:600':''}">${dueStr}</td>
+        <td>${badge}</td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" onclick="openPaymentModal('${r.id}','${escHtml(r.name||'')}')">💰 Pay</button>
+            <button class="btn btn-ghost btn-sm" onclick="openRenterDetail('${r.id}')">📋 View</button>
+            <button class="btn btn-danger-ghost btn-sm" onclick="deleteRenter('${r.id}')">✕</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+window.addRenter = async function() {
+  const name  = $('r-name').value.trim();
+  const phone = $('r-phone').value.trim();
+  const plate = $('r-plate').value.trim().toUpperCase();
+  const rate  = Number($('r-rate').value)||0;
+  const start = $('r-start').value;
+  const notes = $('r-notes').value.trim();
+  if (!name||!plate||!rate||!start) { toast('Please fill in all required fields.','error'); return; }
+
+  let code;
+  let unique = false;
+  while (!unique) {
+    code = genCode();
+    const snap = await getDocs(query(collection(db,'renters'),where('clientCode','==',code)));
+    if (snap.empty) unique = true;
+  }
+
+  try {
+    await addDoc(collection(db,'renters'), {
+      name, phone, plate, weeklyRate: rate, startDate: start,
+      notes, clientCode: code, payments: [], createdAt: serverTimestamp()
+    });
+    $('renter-code-callout').style.display = 'block';
+    $('generated-code').textContent = code;
+    $('generated-code').style.cursor = 'pointer';
+    $('generated-code').onclick = () => { navigator.clipboard.writeText(code); toast('Code copied!','success'); };
+    toast(`Renter "${name}" added. Code: ${code}`, 'success');
+    await loadRenters();
+    // Keep modal open to show the code
+    ['r-name','r-phone','r-plate','r-rate','r-start','r-notes'].forEach(id => $(id).value='');
+  } catch(e) { toast('Error adding renter: '+e.message,'error'); }
+}
+
+window.deleteRenter = async function(id) {
+  if (!confirm('Delete this renter and all their data? This cannot be undone.')) return;
+  try {
+    await deleteDoc(doc(db,'renters',id));
+    allRenters = allRenters.filter(r => r.id !== id);
+    renderRenters();
+    toast('Renter deleted.','info');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+window.openPaymentModal = function(renterId, renterName) {
+  $('p-renter-id').value  = renterId;
+  $('pay-renter-name').textContent = renterName;
+  const r = allRenters.find(x=>x.id===renterId);
+  if (r) $('p-amount').value = r.weeklyRate||'';
+  $('p-date').value = isoToday();
+  openModal('modal-log-payment');
+}
+
+window.logPayment = async function() {
+  const renterId = $('p-renter-id').value;
+  const amount   = Number($('p-amount').value)||0;
+  const date     = $('p-date').value;
+  const notes    = $('p-notes').value.trim();
+  if (!amount||!date) { toast('Amount and date are required.','error'); return; }
+
+  try {
+    const renterRef = doc(db,'renters',renterId);
+    const renter    = allRenters.find(r=>r.id===renterId);
+    const payments  = [...(renter.payments||[]), {amount,date,notes}];
+    await updateDoc(renterRef, { payments });
+    renter.payments = payments;
+    renderRenters();
+    closeModal('modal-log-payment');
+    toast('Payment recorded successfully.','success');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+window.openRenterDetail = async function(id) {
+  const r = allRenters.find(x=>x.id===id);
+  if (!r) return;
+  $('rd-title').textContent = r.name + ' — Statement';
+  const payments = r.payments||[];
+  const unpaid   = paymentStatus(r.startDate, payments);
+  const total    = payments.reduce((s,p)=>s+Number(p.amount||0),0);
+
+  $('rd-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;font-size:13px">
+      <div><span style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Phone</span><br>${escHtml(r.phone||'—')}</div>
+      <div><span style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Client Code</span><br><span style="font-family:'JetBrains Mono',monospace;color:var(--red)">${escHtml(r.clientCode||'—')}</span></div>
+      <div><span style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Vehicle Plate</span><br>${escHtml(r.plate||'—')}</div>
+      <div><span style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Weekly Rate</span><br>${fmtAmt(r.weeklyRate)}</div>
+      <div><span style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Start Date</span><br>${fmtDate(r.startDate)}</div>
+      <div><span style="color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em">Overdue Weeks</span><br><span style="color:${unpaid>0?'var(--red)':'var(--success)'}">${unpaid>0?unpaid+' week(s) overdue':'Up to date'}</span></div>
+    </div>
+    <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px">Payment History</div>
+    ${payments.length === 0
+      ? '<div style="color:var(--text-muted);font-size:13px;padding:12px 0">No payments recorded yet.</div>'
+      : payments.map(p=>`
+        <div class="payment-log-row">
+          <div>
+            <div style="font-weight:500">${fmtAmt(p.amount)}</div>
+            <div class="payment-log-date">${fmtDate(p.date)} ${p.notes?'· '+escHtml(p.notes):''}</div>
+          </div>
+          <span class="badge badge-green">PAID</span>
+        </div>`).join('')}
+    <div style="padding:12px 16px;text-align:right;border-top:1px solid var(--glass-border);font-weight:700">
+      Total Collected: <span style="color:var(--success)">${fmtAmt(total)}</span>
+    </div>`;
+
+  $('rd-pdf-btn').onclick = () => downloadPDF(r);
+  openModal('modal-renter-detail');
+}
+
+// ══════════════════════════════════════════════════════
+//  PDF EXPORT via jsPDF
+// ══════════════════════════════════════════════════════
+window.downloadPDF = function(r) {
+  function buildPDF() {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const today = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+    const payments = r.payments||[];
+    const total    = payments.reduce((s,p)=>s+Number(p.amount||0),0);
+
+    // Header
+    pdf.setFillColor(230,57,70);
+    pdf.rect(0,0,210,28,'F');
+    pdf.setTextColor(255,255,255);
+    pdf.setFontSize(22); pdf.setFont('helvetica','bold');
+    pdf.text('ROJO AFRICA',14,16);
+    pdf.setFontSize(9); pdf.setFont('helvetica','normal');
+    pdf.text('Committed to Success',14,22);
+    pdf.text('Statement Date: '+today, 196, 22, {align:'right'});
+
+    // Renter info
+    pdf.setTextColor(30,30,40);
+    pdf.setFontSize(14); pdf.setFont('helvetica','bold');
+    pdf.text(r.name||'—', 14, 42);
+    pdf.setFontSize(9); pdf.setFont('helvetica','normal');
+    pdf.setTextColor(90,90,100);
+    pdf.text('Phone: '+(r.phone||'—'), 14, 49);
+    pdf.text('Vehicle Plate: '+(r.plate||'—'), 14, 55);
+    pdf.text('Client Code: '+(r.clientCode||'—'), 14, 61);
+    pdf.text('Weekly Rate: TZS '+Number(r.weeklyRate||0).toLocaleString(), 14, 67);
+    pdf.text('Start Date: '+fmtDate(r.startDate), 14, 73);
+
+    // Divider
+    pdf.setDrawColor(220,220,230);
+    pdf.line(14, 78, 196, 78);
+
+    // Table header
+    pdf.setFillColor(245,245,250);
+    pdf.rect(14, 82, 182, 8,'F');
+    pdf.setFontSize(9); pdf.setFont('helvetica','bold');
+    pdf.setTextColor(60,60,80);
+    pdf.text('#',18,88);
+    pdf.text('Date',30,88);
+    pdf.text('Amount (TZS)',100,88);
+    pdf.text('Notes',150,88);
+
+    let y = 96;
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(9);
+    if (payments.length===0) {
+      pdf.setTextColor(150,150,160);
+      pdf.text('No payments recorded.', 18, y);
+    } else {
+      payments.forEach((p,i) => {
+        if (y > 260) { pdf.addPage(); y = 20; }
+        pdf.setFillColor(i%2===0?255:248, i%2===0?255:248, i%2===0?255:252);
+        pdf.rect(14, y-5, 182, 8,'F');
+        pdf.setTextColor(40,40,60);
+        pdf.text(String(i+1), 18, y);
+        pdf.text(fmtDate(p.date), 30, y);
+        pdf.text(Number(p.amount||0).toLocaleString(), 100, y);
+        pdf.text(p.notes||'—', 150, y);
+        y += 9;
+      });
+    }
+
+    // Footer
+    y = Math.max(y+10, 220);
+    pdf.setDrawColor(230,57,70); pdf.line(14, y, 196, y);
+    y += 8;
+    pdf.setFontSize(11); pdf.setFont('helvetica','bold');
+    pdf.setTextColor(30,30,40);
+    pdf.text('Total Collected:', 14, y);
+    pdf.setTextColor(230,57,70);
+    pdf.text('TZS '+total.toLocaleString(), 196, y, {align:'right'});
+    y += 8;
+    pdf.setFontSize(8); pdf.setFont('helvetica','italic'); pdf.setTextColor(140,140,160);
+    pdf.text('Generated by ROJO AFRICA Fleet Management System', 14, y);
+
+    pdf.save(`${(r.name||'renter').replace(/\s/g,'_')}_statement.pdf`);
+    toast('PDF downloaded successfully.','success');
+  }
+
+  if (window.jspdf) {
+    buildPDF();
+  } else {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    script.onload = buildPDF;
+    document.head.appendChild(script);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  VEHICLES
+// ══════════════════════════════════════════════════════
+window.loadVehicles = async function() {
+  try {
+    const snap = await getDocs(collection(db,'vehicles'));
+    allVehicles = snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderVehicles();
+  } catch(e) { toast('Error loading vehicles: '+e.message,'error'); }
+}
+
+window.renderVehicles = function() {
+  if (!allVehicles.length) {
+    $('vehicles-tbody').innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🚛</div><p>No vehicles yet.</p></div></td></tr>`;
+    return;
+  }
+  $('vehicles-tbody').innerHTML = allVehicles.map(v => `
+    <tr>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-weight:600">${escHtml(v.plate||'—')}</span></td>
+      <td>${escHtml(v.type||'—')}</td>
+      <td>${escHtml(v.renter||'Unassigned')}</td>
+      <td>${fmtDate(v.purchaseDate)}</td>
+      <td>${fmtDate(v.lastRepair)}</td>
+      <td>${fmtAmt(v.maintCost)}</td>
+      <td>
+        ${v.damage
+          ? `<span class="badge badge-red">⚠ DAMAGED</span><div style="font-size:11px;color:var(--text-dim);margin-top:4px;max-width:160px">${escHtml(v.damage.substring(0,60))}${v.damage.length>60?'…':''}</div>`
+          : `<span class="badge badge-green">OK</span>`}
+      </td>
+      <td>
+        <button class="btn btn-danger-ghost btn-sm" onclick="deleteVehicle('${v.id}')">✕ Remove</button>
+      </td>
+    </tr>`).join('');
+}
+
+window.addVehicle = async function() {
+  const plate    = $('v-plate').value.trim().toUpperCase();
+  const type     = $('v-type').value;
+  const renter   = $('v-renter').value.trim();
+  const purchase = $('v-purchase').value;
+  const repair   = $('v-repair').value;
+  const maint    = Number($('v-maint').value)||0;
+  const damage   = $('v-damage').value.trim();
+  if (!plate||!type) { toast('Plate and type are required.','error'); return; }
+  try {
+    await addDoc(collection(db,'vehicles'), { plate,type,renter,purchaseDate:purchase,lastRepair:repair,maintCost:maint,damage,createdAt:serverTimestamp() });
+    closeModal('modal-add-vehicle');
+    ['v-plate','v-renter','v-purchase','v-repair','v-maint','v-damage'].forEach(id=>$(id).value='');
+    $('v-type').value='';
+    toast('Vehicle added.','success');
+    await loadVehicles();
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+window.deleteVehicle = async function(id) {
+  if (!confirm('Remove this vehicle from the fleet?')) return;
+  try {
+    await deleteDoc(doc(db,'vehicles',id));
+    allVehicles = allVehicles.filter(v=>v.id!==id);
+    renderVehicles();
+    toast('Vehicle removed.','info');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════
+//  EXPENSES
+// ══════════════════════════════════════════════════════
+window.loadExpenses = async function() {
+  try {
+    const snap = await getDocs(collection(db,'expenses'));
+    allExpenses = snap.docs.map(d=>({id:d.id,...d.data()}));
+    allExpenses.sort((a,b)=>new Date(b.date)-new Date(a.date));
+    populateExpenseYears();
+    renderExpenses();
+  } catch(e) { toast('Error loading expenses: '+e.message,'error'); }
+}
+
+function populateExpenseYears() {
+  const years = [...new Set(allExpenses.map(e => new Date(e.date).getFullYear()))].sort((a,b)=>b-a);
+  const sel = $('expense-year-filter');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="all">All Years</option>' + years.map(y=>`<option value="${y}" ${cur==y?'selected':''}>${y}</option>`).join('');
+}
+
+window.renderExpenses = function() {
+  const mf  = ($('expense-month-filter')||{value:'all'}).value;
+  const yf  = ($('expense-year-filter')||{value:'all'}).value;
+  const cf  = ($('expense-cat-filter')||{value:'all'}).value;
+
+  let exps = allExpenses.filter(e => {
+    const ed = new Date(e.date);
+    const mOk = mf==='all' || ed.getMonth()===Number(mf);
+    const yOk = yf==='all' || ed.getFullYear()===Number(yf);
+    const cOk = cf==='all' || e.category===cf;
+    return mOk && yOk && cOk;
+  });
+
+  const total = exps.reduce((s,e)=>s+Number(e.amount||0),0);
+  $('expense-total').textContent = fmtAmt(total);
+
+  if (!exps.length) {
+    $('expenses-tbody').innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">💳</div><p>No expenses for this filter.</p></div></td></tr>`;
+    return;
+  }
+
+  const catColors = { Fuel:'badge-orange', Repair:'badge-red', Salary:'badge-gray', Insurance:'badge-green', 'Tax / Levy':'badge-orange', Other:'badge-gray' };
+  $('expenses-tbody').innerHTML = exps.map(e => `
+    <tr>
+      <td><span class="payment-log-date">${fmtDate(e.date)}</span></td>
+      <td><span class="badge ${catColors[e.category]||'badge-gray'}">${escHtml(e.category||'—')}</span></td>
+      <td>
+        <div>${escHtml(e.description||'—')}</div>
+        ${e.vehicle?`<div style="font-size:11px;color:var(--text-dim)">${escHtml(e.vehicle)}</div>`:''}
+      </td>
+      <td style="font-weight:700;color:var(--red)">${fmtAmt(e.amount)}</td>
+      <td><button class="btn btn-danger-ghost btn-sm" onclick="deleteExpense('${e.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+window.addExpense = async function() {
+  const date  = $('e-date').value;
+  const cat   = $('e-cat').value;
+  const desc  = $('e-desc').value.trim();
+  const amt   = Number($('e-amount').value)||0;
+  const veh   = $('e-vehicle').value.trim();
+  if (!date||!cat||!amt) { toast('Date, category, and amount are required.','error'); return; }
+  try {
+    await addDoc(collection(db,'expenses'), { date,category:cat,description:desc,amount:amt,vehicle:veh,createdAt:serverTimestamp() });
+    closeModal('modal-add-expense');
+    ['e-date','e-desc','e-amount','e-vehicle'].forEach(id=>$(id).value='');
+    $('e-cat').value='';
+    toast('Expense logged.','success');
+    await loadExpenses();
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+window.deleteExpense = async function(id) {
+  if (!confirm('Delete this expense record?')) return;
+  try {
+    await deleteDoc(doc(db,'expenses',id));
+    allExpenses = allExpenses.filter(e=>e.id!==id);
+    renderExpenses();
+    toast('Expense deleted.','info');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+}
+
+// ══════════════════════════════════════════════════════
+//  CLIENT PORTAL
+// ══════════════════════════════════════════════════════
+window.renderClientPortal = async function(renter) {
+  $('client-name-display').textContent = renter.name || 'Driver';
+  $('cp-vehicle').textContent = renter.plate || '—';
+  $('cp-rate').textContent    = fmtAmt(renter.weeklyRate);
+
+  const payments = renter.payments||[];
+  const unpaid   = paymentStatus(renter.startDate, payments);
+  const balance  = unpaid * Number(renter.weeklyRate||0);
+  const due      = renter.startDate ? nextDueDate(renter.startDate) : null;
+  const daysUntil = due ? Math.ceil((due - today()) / 86400000) : null;
+
+  const balEl = $('cp-balance');
+  balEl.textContent = fmtAmt(balance);
+  balEl.className   = 'client-card-value ' + (balance > 0 ? 'overdue' : 'ok');
+
+  const dueEl = $('cp-due');
+  if (due) {
+    dueEl.textContent = due.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) + ` (${daysUntil}d)`;
+    dueEl.className   = 'client-card-value ' + (daysUntil <= 2 ? 'due-soon' : daysUntil < 0 ? 'overdue' : 'ok');
+  } else {
+    dueEl.textContent = '—';
+    dueEl.className   = 'client-card-value';
+  }
+
+  // Payment history
+  if (payments.length === 0) {
+    $('cp-payments-list').innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No payment records yet.</p></div>';
+  } else {
+    $('cp-payments-list').innerHTML = [...payments].reverse().map(p=>`
+      <div class="payment-log-row">
+        <div>
+          <div style="font-weight:600">${fmtAmt(p.amount)}</div>
+          <div class="payment-log-date">${fmtDate(p.date)} ${p.notes?'· '+escHtml(p.notes):''}</div>
+        </div>
+        <span class="badge badge-green">RECEIVED</span>
+      </div>`).join('');
+  }
+
+  // Vehicle damage
+  try {
+    const vSnap = await getDocs(query(collection(db,'vehicles'), where('plate','==',renter.plate||'')));
+    const damages = vSnap.docs.map(d=>d.data()).filter(v=>v.damage&&v.damage.trim());
+    if (damages.length === 0) {
+      $('cp-damage-list').innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>No damage or issues on record.</p></div>';
+    } else {
+      $('cp-damage-list').innerHTML = damages.map(v=>`
+        <div class="payment-log-row">
+          <div>
+            <div style="font-weight:600;color:var(--red)">⚠ ${escHtml(v.plate)}</div>
+            <div class="payment-log-date">${escHtml(v.damage)}</div>
+          </div>
+          <span class="badge badge-orange">NOTED</span>
+        </div>`).join('');
+    }
+  } catch(_) {}
+}
+
+// ══════════════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════════════
+window.applyGlassOpacity = function(val) {
+  $('glass-opacity-val').textContent = val+'%';
+  document.documentElement.style.setProperty('--glass', `rgba(10,10,15,${val/100})`);
+}
+window.applyBlur = function(val) {
+  $('glass-blur-val').textContent = val+'px';
+  document.documentElement.style.setProperty('--glass-blur', val+'px');
+  document.querySelectorAll('.glass, .sidebar, .data-table-wrap, .metric-card, .client-card').forEach(el => {
+    el.style.backdropFilter = `blur(${val}px) saturate(1.4)`;
+    el.style.webkitBackdropFilter = `blur(${val}px) saturate(1.4)`;
+  });
+}
+window.applyAccent = function(hex) {
+  document.documentElement.style.setProperty('--red', hex);
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  document.documentElement.style.setProperty('--red-dim', `rgba(${r},${g},${b},0.18)`);
+  document.documentElement.style.setProperty('--red-glow', `rgba(${r},${g},${b},0.45)`);
+}
+window.saveSettings = async function() {
+  const user = auth.currentUser;
+  if (!user) { $('settings-msg').textContent='Not logged in.'; return; }
+  const email = $('setting-email').value.trim();
+  const pass  = $('setting-pass').value;
+  const name  = $('setting-name').value.trim();
+  try {
+    if (email && email !== user.email) await updateEmail(user, email);
+    if (pass && pass.length >= 6)      await updatePassword(user, pass);
+    if (name) { $('sidebar-name').textContent = name; $('sidebar-avatar').textContent = name[0].toUpperCase(); }
+    $('settings-msg').style.color='var(--success)';
+    $('settings-msg').textContent='Credentials updated successfully.';
+    toast('Settings saved.','success');
+  } catch(e) {
+    $('settings-msg').style.color='var(--red)';
+    $('settings-msg').textContent='Error: '+e.message;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  SECURITY: HTML ESCAPE
+// ══════════════════════════════════════════════════════
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════════════
+//  BOOT SEQUENCE
+// ══════════════════════════════════════════════════════
+// Modules are always deferred — DOM is guaranteed ready when this runs.
+// Set today's date defaults
+const todayStr = isoToday();
+const dInputs = ['r-start','v-purchase','v-repair','p-date','e-date'];
+dInputs.forEach(id => { const el = $(id); if (el) el.value = todayStr; });
+
+// Transition loader → auth after animation completes
+setTimeout(() => {
+  showView('view-auth');
+}, 2600);
+</script>
+</body>
+</html>
